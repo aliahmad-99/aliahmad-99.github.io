@@ -296,6 +296,42 @@
   .bench .caps span:hover{ border-color:var(--magenta); color:var(--magenta); }
   @media (max-width:820px){ .bench{ grid-template-columns:1fr; } .chip{ margin-bottom:8px; } }
 
+  /* ============ ARCADE / SIDE MISSION ============ */
+  .cabinet{
+    max-width:720px; margin-inline:auto; border:2px solid var(--violet);
+    background:var(--void-2); padding:14px; position:relative;
+    box-shadow:0 0 0 4px var(--void), 0 0 26px rgba(138,60,255,.25);
+  }
+  .screen{ position:relative; background:#05030a; border:2px solid var(--line); overflow:hidden; line-height:0; }
+  #game{ display:block; width:100%; height:auto; image-rendering:pixelated; touch-action:none; }
+  .g-overlay{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:14px; text-align:center; background:rgba(5,3,10,.72); padding:16px; line-height:1.4;
+  }
+  .g-overlay.hidden{ display:none; }
+  .g-overlay .big{ font-family:"Press Start 2P", monospace; font-size:clamp(14px,3.4vw,22px); color:var(--magenta); text-shadow:var(--glow-mag); }
+  .g-overlay .sub{ font-family:"Share Tech Mono", monospace; font-size:16px; color:var(--ink-dim); }
+  .g-overlay .sub b{ color:var(--cyan); }
+  .g-start{
+    font-family:"Press Start 2P", monospace; font-size:12px; color:var(--void);
+    background:var(--cyan); border:none; padding:14px 20px; cursor:pointer; box-shadow:var(--glow-cyan);
+    animation:blink 1.2s steps(1) infinite;
+  }
+  .g-start:hover, .g-start:focus-visible{ background:var(--magenta); box-shadow:var(--glow-mag); animation:none; }
+  .g-hud{ display:flex; justify-content:space-between; margin-top:12px; font-family:"Share Tech Mono", monospace; font-size:16px; color:var(--ink-dim); }
+  .g-hud b{ color:var(--amber); }
+  .g-controls{ display:flex; gap:12px; justify-content:center; margin-top:12px; }
+  .g-btn{
+    flex:1; max-width:220px; font-family:"Press Start 2P", monospace; font-size:11px; letter-spacing:1px;
+    padding:16px 10px; cursor:pointer; background:transparent; color:var(--ink);
+    border:2px solid var(--line); user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  }
+  .g-btn.jump{ border-color:var(--magenta); color:var(--magenta); }
+  .g-btn.slash{ border-color:var(--cyan); color:var(--cyan); }
+  .g-btn:active{ transform:translateY(2px); }
+  .g-hint{ text-align:center; margin-top:12px; font-family:"Share Tech Mono", monospace; font-size:14px; color:var(--ink-dim); }
+  .g-hint b{ color:var(--cyan); }
+
   /* ============ SIGNAL / CONTACT ============ */
   .signal{ text-align:center; }
   .signal h2.title{ text-align:center; }
@@ -354,6 +390,7 @@
     <li><a href="#contracts">Projects</a></li>
     <li><a href="#hardware">Hardware</a></li>
     <li><a href="#loadout">Skills</a></li>
+    <li><a href="#arcade">Arcade</a></li>
     <li><a href="#signal">Contact</a></li>
   </ul>
 </nav>
@@ -535,10 +572,38 @@
   </div>
 </section>
 
+<!-- ARCADE / SIDE MISSION -->
+<section id="arcade">
+  <div class="wrap reveal">
+    <span class="eyebrow pixel"><span class="num">05</span> · SIDE MISSION</span>
+    <h2 class="title">Katana Run</h2>
+    <div class="rule"></div>
+    <div class="cabinet">
+      <div class="screen">
+        <canvas id="game" width="720" height="260" role="img" aria-label="Mini game: jump over walls and slash flying drones"></canvas>
+        <div class="g-overlay" id="gOverlay">
+          <div class="big" id="gTitle">KATANA RUN</div>
+          <div class="sub" id="gSub">Jump the <b>walls</b>. Slash the <b>drones</b>.</div>
+          <button class="g-start" id="gStart">PRESS START</button>
+        </div>
+      </div>
+      <div class="g-hud">
+        <span>SCORE <b id="gScore">0</b></span>
+        <span>BEST <b id="gBest">0</b></span>
+      </div>
+      <div class="g-controls">
+        <button class="g-btn jump" id="btnJump" aria-label="Jump">JUMP &#9650;</button>
+        <button class="g-btn slash" id="btnSlash" aria-label="Slash">SLASH &#10022;</button>
+      </div>
+      <div class="g-hint">keyboard: <b>Space</b>/<b>&uarr;</b> jump &middot; <b>J</b>/<b>X</b> slash &middot; on touch, tap left half to jump, right half to slash</div>
+    </div>
+  </div>
+</section>
+
 <!-- SIGNAL / CONTACT -->
 <section id="signal">
   <div class="wrap signal reveal">
-    <span class="eyebrow pixel"><span class="num">05</span> · SIGNAL</span>
+    <span class="eyebrow pixel"><span class="num">06</span> · SIGNAL</span>
     <h2 class="title">Get In Touch</h2>
     <div class="rule" style="background:linear-gradient(90deg,transparent,var(--magenta),transparent)"></div>
     <p>Want to talk shop, compare notes, or build something together?<br>Send a signal, I answer.</p>
@@ -605,6 +670,163 @@
   menu.querySelectorAll('a').forEach(function(a){
     a.addEventListener('click', function(){ menu.classList.remove('open'); toggle.setAttribute('aria-expanded', false); });
   });
+</script>
+
+<!-- ===== KATANA RUN — mini game ===== -->
+<script>
+(function(){
+  var canvas=document.getElementById('game'); if(!canvas) return;
+  var ctx=canvas.getContext('2d'); var W=canvas.width, H=canvas.height, GROUND=212;
+  var scoreEl=document.getElementById('gScore'), bestEl=document.getElementById('gBest');
+  var overlay=document.getElementById('gOverlay'), gTitle=document.getElementById('gTitle'),
+      gSub=document.getElementById('gSub'), gStart=document.getElementById('gStart');
+  var best=0, state='ready', visible=false;
+  var player, hazards, particles, speed, spawnDist, nextGap, score, shake, raf, lastT;
+
+  function reset(){
+    player={x:96,y:GROUND-44,w:26,h:44,vy:0,ground:true,atk:0,run:0};
+    hazards=[]; particles=[]; speed=4.2; spawnDist=0; nextGap=320; score=0; shake=0;
+  }
+  function start(){ reset(); state='playing'; overlay.classList.add('hidden'); lastT=performance.now(); cancelAnimationFrame(raf); raf=requestAnimationFrame(loop); }
+  function over(){
+    state='over'; score=Math.floor(score);
+    if(score>best){ best=score; bestEl.textContent=best; }
+    gTitle.textContent='MISSION FAILED';
+    gSub.innerHTML='Score <b>'+score+'</b> &middot; Best <b>'+best+'</b>';
+    gStart.textContent='RETRY'; overlay.classList.remove('hidden'); shake=14;
+  }
+  function jump(){ if(state!=='playing'){ start(); return; } if(player.ground){ player.vy=-13.6; player.ground=false; } }
+  function slash(){ if(state!=='playing'){ start(); return; } if(player.atk<=0) player.atk=150; }
+  function burst(x,y){ for(var i=0;i<10;i++){ particles.push({x:x,y:y,vx:(Math.random()*2-1)*4,vy:(Math.random()*2-1)*4-1,life:380,c:(i%2)?'#24e6ff':'#ffcf3f'}); } }
+
+  function spawn(){
+    if(Math.random()<0.5){
+      var wh=42+((Math.random()*22)|0);
+      hazards.push({type:'wall',x:W+20,y:GROUND-wh,w:22+((Math.random()*8)|0),h:wh});
+    } else {
+      var top=118+((Math.random()*14)|0);
+      hazards.push({type:'drone',x:W+20,y:top,w:30,h:178-top,dead:false,hover:Math.random()*6.28});
+    }
+  }
+
+  function loop(now){
+    var dt=Math.min(40,now-lastT); lastT=now; var f=dt/16.6667;
+    speed+=0.00028*dt; if(speed>9) speed=9;
+    player.vy+=0.9*f; player.y+=player.vy*f;
+    if(player.y>=GROUND-player.h){ player.y=GROUND-player.h; player.vy=0; player.ground=true; }
+    if(player.atk>0) player.atk-=dt; player.run+=dt;
+    spawnDist+=speed*f;
+    if(spawnDist>=nextGap){ spawnDist=0; nextGap=Math.max(190,340-(speed-4)*18)+Math.random()*120; spawn(); }
+    var atk=player.atk>0, ax=player.x+player.w, aw=46, ay=96, ah=120;
+    for(var i=hazards.length-1;i>=0;i--){
+      var hz=hazards[i]; hz.x-=speed*f;
+      if(atk&&!hz.dead&&hz.type==='drone'&&ax<hz.x+hz.w&&ax+aw>hz.x&&ay<hz.y+hz.h&&ay+ah>hz.y){ hz.dead=true; score+=15; burst(hz.x+hz.w/2,hz.y+hz.h/2); }
+      if(!hz.dead&&player.x<hz.x+hz.w&&player.x+player.w>hz.x&&player.y<hz.y+hz.h&&player.y+player.h>hz.y){ over(); }
+      if(hz.x+hz.w<-30) hazards.splice(i,1);
+    }
+    score+=0.2*speed*f;
+    scoreEl.textContent=Math.floor(score);
+    for(var p=particles.length-1;p>=0;p--){ var pt=particles[p]; pt.x+=pt.vx*f; pt.y+=pt.vy*f; pt.vy+=0.4*f; pt.life-=dt; if(pt.life<=0) particles.splice(p,1); }
+    draw(atk);
+    if(state==='playing') raf=requestAnimationFrame(loop);
+  }
+
+  function draw(atk){
+    ctx.save();
+    if(shake>0){ ctx.translate((Math.random()*2-1)*shake*0.4,(Math.random()*2-1)*shake*0.4); shake-=1; }
+    ctx.fillStyle='#05030a'; ctx.fillRect(0,0,W,H);
+    drawBg();
+    ctx.strokeStyle='#8a3cff'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,GROUND); ctx.lineTo(W,GROUND); ctx.stroke();
+    ctx.fillStyle='rgba(36,230,255,.5)';
+    var off=(player.run*0.06*speed)%40;
+    for(var gx=-off;gx<W;gx+=40){ ctx.fillRect(gx,GROUND+4,18,2); }
+    for(var i=0;i<hazards.length;i++){ if(!hazards[i].dead) drawHazard(hazards[i]); }
+    drawNinja(player,atk);
+    for(var q=0;q<particles.length;q++){ var pt=particles[q]; ctx.globalAlpha=Math.max(0,pt.life/380); ctx.fillStyle=pt.c; ctx.fillRect(pt.x,pt.y,4,4); }
+    ctx.globalAlpha=1; ctx.restore();
+  }
+
+  function drawBg(){
+    var cx=W*0.72, cy=90, r=56;
+    ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,r,0,6.2832); ctx.clip();
+    var g=ctx.createLinearGradient(0,cy-r,0,cy+r); g.addColorStop(0,'#ffcf3f'); g.addColorStop(1,'#ff2e6e');
+    ctx.fillStyle=g; ctx.fillRect(cx-r,cy-r,2*r,2*r);
+    ctx.fillStyle='#05030a'; for(var yy=cy;yy<cy+r;yy+=8){ ctx.fillRect(cx-r,yy,2*r,3); }
+    ctx.restore();
+    var scroll=player.run*0.02*speed;
+    var seed=[40,64,30,80,50,70,36,58,46,72,34,60], bw=60, total=seed.length*bw;
+    var o=((scroll%total)+total)%total;
+    ctx.fillStyle='#0d0720';
+    for(var k=-1;k<Math.ceil(W/bw)+2;k++){
+      var idx=(((k+Math.floor(o/bw))%seed.length)+seed.length)%seed.length;
+      ctx.fillRect(k*bw-(o%bw), GROUND-seed[idx], bw-5, seed[idx]);
+    }
+  }
+
+  function drawHazard(hz){
+    if(hz.type==='wall'){
+      ctx.fillStyle='#1a0a14'; ctx.fillRect(hz.x,hz.y,hz.w,hz.h);
+      ctx.strokeStyle='#ff2e6e'; ctx.lineWidth=2; ctx.strokeRect(hz.x+1,hz.y+1,hz.w-2,hz.h-2);
+      ctx.fillStyle='rgba(255,46,110,.5)';
+      for(var s=hz.y+5;s<hz.y+hz.h-3;s+=8){ ctx.fillRect(hz.x+3,s,hz.w-6,3); }
+    } else {
+      var cx=hz.x+hz.w/2, bob=Math.sin(player.run*0.01+hz.hover)*3, by=hz.y+bob;
+      ctx.fillStyle='rgba(36,230,255,.16)'; ctx.fillRect(cx-5,by+16,10,(hz.y+hz.h)-(by+16));
+      ctx.fillStyle='#07222b'; ctx.fillRect(hz.x,by,hz.w,16);
+      ctx.strokeStyle='#24e6ff'; ctx.lineWidth=2; ctx.strokeRect(hz.x+1,by+1,hz.w-2,15);
+      ctx.fillStyle='#ff2e6e'; ctx.fillRect(cx-3,by+5,6,6);
+    }
+  }
+
+  function drawNinja(pl,atk){
+    var x=pl.x,y=pl.y,w=pl.w,h=pl.h;
+    ctx.fillStyle='#ff2e6e'; var flap=Math.sin(pl.run*0.03)*3;
+    ctx.fillRect(x-8,y+10+flap,10,4); ctx.fillRect(x-14,y+13+flap,8,3);
+    ctx.fillStyle='#12081d';
+    if(pl.ground){ var ph=((pl.run*0.02*speed)|0)%2;
+      if(ph===0){ ctx.fillRect(x+4,y+h-12,7,12); ctx.fillRect(x+w-12,y+h-8,7,8); }
+      else{ ctx.fillRect(x+4,y+h-8,7,8); ctx.fillRect(x+w-12,y+h-12,7,12); } }
+    else{ ctx.fillRect(x+4,y+h-10,7,10); ctx.fillRect(x+w-12,y+h-13,7,13); }
+    ctx.fillStyle='#1c0f31'; ctx.fillRect(x+2,y+8,w-4,h-16);
+    ctx.strokeStyle='#8a3cff'; ctx.lineWidth=1; ctx.strokeRect(x+2.5,y+8.5,w-5,h-17);
+    ctx.fillStyle='#24e6ff'; ctx.fillRect(x+2,y+h-20,w-4,3);
+    ctx.fillStyle='#efe6ff'; ctx.fillRect(x+w/2-6,y,12,11);
+    ctx.fillStyle='#ff2e6e'; ctx.fillRect(x+w/2-6,y+3,12,3);
+    if(atk){
+      var prog=1-(pl.atk/150), a0=-1.15+prog*0.7;
+      ctx.save(); ctx.lineCap='round'; ctx.shadowColor='#24e6ff'; ctx.shadowBlur=14;
+      ctx.strokeStyle='#ffffff'; ctx.lineWidth=5; ctx.beginPath(); ctx.arc(x+w-2,y+h/2,32,a0,a0+1.8); ctx.stroke();
+      ctx.strokeStyle='#24e6ff'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x+w-2,y+h/2,32,a0,a0+1.8); ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.strokeStyle='#cfe9ff'; ctx.lineWidth=3; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(x-2,y+h-6); ctx.lineTo(x+w-4,y+2); ctx.stroke();
+      ctx.strokeStyle='#ffcf3f'; ctx.beginPath(); ctx.moveTo(x-2,y+h-6); ctx.lineTo(x+2,y+h-10); ctx.stroke();
+    }
+  }
+
+  /* input */
+  window.addEventListener('keydown', function(e){
+    if(!visible) return;
+    if(e.code==='Space'||e.code==='ArrowUp'||e.key==='w'||e.key==='W'){ e.preventDefault(); jump(); }
+    else if(e.key==='j'||e.key==='J'||e.key==='x'||e.key==='X'){ slash(); }
+  });
+  canvas.addEventListener('pointerdown', function(e){
+    if(state!=='playing'){ start(); return; }
+    var r=canvas.getBoundingClientRect();
+    if((e.clientX-r.left) < r.width/2) jump(); else slash();
+  });
+  document.getElementById('btnJump').addEventListener('pointerdown', function(e){ e.preventDefault(); jump(); });
+  document.getElementById('btnSlash').addEventListener('pointerdown', function(e){ e.preventDefault(); slash(); });
+  gStart.addEventListener('click', function(){ start(); });
+
+  var arc=document.getElementById('arcade');
+  if('IntersectionObserver' in window && arc){
+    new IntersectionObserver(function(es){ es.forEach(function(en){ visible=en.isIntersecting; }); }, {threshold:0.35}).observe(arc);
+  } else { visible=true; }
+
+  reset(); draw(false); /* idle frame behind the overlay */
+})();
 </script>
 </body>
 </html>
